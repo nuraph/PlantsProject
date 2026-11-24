@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f5f8f2">
+<title>Plant Cloud | Admin Back Office</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--green:#26734d;--dark:#174b35;--light:#e8f3e9;--bg:#f5f8f2;--text:#23372b;--muted:#7b8b7e;--line:#e7ede5;--white:#fff;--red:#d94b4b;--shadow:0 8px 28px rgba(36,76,48,.07)}
+*{box-sizing:border-box}body{margin:0;font-family:'Prompt',sans-serif;background:var(--bg);color:var(--text)}button,input{font:inherit}button{cursor:pointer}
+.hidden{display:none!important}
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 15% 15%,#e2f0e3,transparent 32%),var(--bg)}
+.login-card{width:min(440px,100%);background:#fff;border:1px solid var(--line);border-radius:24px;padding:34px;box-shadow:var(--shadow)}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:28px}.brand-icon{width:48px;height:48px;border-radius:15px;background:var(--light);display:grid;place-items:center;font-size:27px}.brand-name{font-size:22px;font-weight:700;color:var(--dark);line-height:1.2}.brand-caption{font-size:11px;color:var(--muted)}
+.login-card h1{font-size:23px;margin:0 0 5px}.sub{color:var(--muted);font-size:13px;margin:0 0 24px}.field{display:flex;flex-direction:column;gap:7px;margin-bottom:15px}.field label{font-size:13px;font-weight:500}.field input{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px 14px;outline:none;background:#fcfdfc}.field input:focus{border-color:#80b596;box-shadow:0 0 0 3px #26734d14}
+.btn{border:0;border-radius:10px;padding:11px 16px;background:var(--green);color:#fff;font-weight:500}.btn:hover{background:var(--dark)}.btn:disabled{opacity:.6;cursor:wait}.btn.full{width:100%;margin-top:5px}.btn.secondary{background:#edf5ee;color:var(--green)}.btn.danger{background:#fff0f0;color:var(--red)}.btn.small{padding:7px 11px;font-size:12px}
+.error{font-size:12px;color:var(--red);min-height:18px;margin-top:10px}
+.app{min-height:100vh}.sidebar{position:fixed;inset:0 auto 0 0;width:255px;background:#fff;border-right:1px solid var(--line);padding:22px 16px;display:flex;flex-direction:column;z-index:20}.side-brand{display:flex;align-items:center;gap:10px;padding:0 8px 25px}.side-brand .brand-icon{width:42px;height:42px}.side-label{font-size:10px;color:#9aa79b;letter-spacing:1px;padding:12px 12px 8px}.nav{display:flex;flex-direction:column;gap:5px}.nav button{border:0;background:transparent;text-align:left;padding:11px 13px;border-radius:11px;color:#657568;display:flex;gap:12px;align-items:center;font-size:13px}.nav button.active,.nav button:hover{background:var(--light);color:var(--dark);font-weight:600}.nav .ico{width:20px;text-align:center;font-size:17px}.side-bottom{margin-top:auto;border-top:1px solid var(--line);padding-top:15px}.profile{display:flex;align-items:center;gap:10px;padding:10px 8px;font-size:12px}.avatar{width:35px;height:35px;border-radius:50%;background:var(--light);display:grid;place-items:center;color:var(--green);font-weight:600}
+.main{margin-left:255px;min-height:100vh}.topbar{height:72px;background:#ffffffdf;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 32px;position:sticky;top:0;z-index:10}.top-title{font-weight:600;font-size:17px}.top-right{display:flex;align-items:center;gap:12px}.online{font-size:11px;color:var(--green);background:#edf7ef;border-radius:30px;padding:7px 12px}.content{max-width:1440px;margin:auto;padding:30px 32px 50px}.welcome{display:flex;justify-content:space-between;align-items:flex-end;gap:15px;margin-bottom:24px}.welcome h1{font-size:25px;margin:0 0 4px;color:var(--dark)}.welcome p{margin:0;color:var(--muted);font-size:13px}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:20px}.stat{background:#fff;border:1px solid var(--line);border-radius:17px;padding:20px;box-shadow:var(--shadow)}.stat-head{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}.stat-icon{width:39px;height:39px;border-radius:12px;background:var(--light);display:grid;place-items:center;font-size:19px}.stat strong{display:block;font-size:29px;margin-top:12px;color:var(--dark);font-weight:600}.stat small{font-size:11px;color:var(--muted)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:17px;padding:21px;box-shadow:var(--shadow);margin-bottom:20px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.panel h2{font-size:16px;margin:0;color:var(--dark)}.panel-desc{font-size:11px;color:var(--muted);margin-top:3px}.dashboard-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:18px}.chart-wrap{height:260px;position:relative}.chart-wrap canvas{width:100%;height:100%}.quick-list{display:grid;gap:12px}.quick-item{display:flex;align-items:center;justify-content:space-between;padding:12px;background:#f8faf7;border-radius:11px;font-size:12px}.quick-item strong{color:var(--green)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.search{flex:1;min-width:190px;border:1px solid var(--line);border-radius:10px;padding:10px 13px;outline:none}.search:focus{border-color:#80b596}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:680px}th,td{text-align:left;padding:13px 12px;border-bottom:1px solid #edf1eb;font-size:12px}th{color:var(--muted);font-weight:500;background:#fafcf9}td strong{font-weight:500}.code{background:#edf6ee;color:var(--green);padding:4px 8px;border-radius:7px;font-size:11px}.actions{display:flex;gap:6px}.empty{text-align:center;color:var(--muted);padding:35px}
+.modal-backdrop{position:fixed;inset:0;background:#10251a70;display:grid;place-items:center;padding:18px;z-index:50}.modal{width:min(560px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;padding:24px;box-shadow:0 20px 70px #0002}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.modal-head h2{font-size:18px;margin:0}.close{border:0;background:#f2f5f1;border-radius:8px;width:34px;height:34px;font-size:18px}.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.modal-grid .field{margin:0}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.toast{position:fixed;right:22px;bottom:22px;background:#173f2d;color:white;padding:12px 17px;border-radius:11px;font-size:12px;box-shadow:var(--shadow);z-index:100;max-width:min(420px,calc(100vw - 44px))}
+.mobile-menu{display:none;border:0;background:#edf5ee;color:var(--green);border-radius:9px;padding:8px 11px}
+@media(max-width:1050px){.cards{grid-template-columns:repeat(2,1fr)}.dashboard-grid{grid-template-columns:1fr}}
+@media(max-width:720px){.sidebar{transform:translateX(-100%);transition:.25s}.sidebar.open{transform:translateX(0);box-shadow:10px 0 40px #0002}.main{margin-left:0}.mobile-menu{display:block}.topbar{padding:0 16px}.content{padding:22px 16px}.top-title{font-size:14px}.welcome{align-items:flex-start;flex-direction:column}.cards{gap:10px}.stat{padding:15px}.stat strong{font-size:24px}.modal-grid{grid-template-columns:1fr}.login-card{padding:25px}}
+</style>
+</head>
+<body>
+<section id="loginView" class="login-wrap">
+  <div class="login-card">
+    <div class="brand"><div class="brand-icon">🌱</div><div><div class="brand-name">Plant Cloud</div><div class="brand-caption">ADMIN BACK OFFICE</div></div></div>
+    <h1>เข้าสู่ระบบผู้ดูแล</h1><p class="sub">ลงชื่อเข้าใช้เพื่อจัดการฐานข้อมูลพรรณไม้</p>
+    <form id="loginForm">
+      <div class="field"><label for="email">อีเมล</label><input id="email" type="email" autocomplete="username" placeholder="admin@example.com" required></div>
+      <div class="field"><label for="password">รหัสผ่าน</label><input id="password" type="password" autocomplete="current-password" placeholder="กรอกรหัสผ่าน" required></div>
+      <button class="btn full" id="loginBtn">เข้าสู่ระบบ</button><div class="error" id="loginError"></div>
+    </form>
+  </div>
+</section>
+
+<div id="appView" class="app hidden">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-brand"><div class="brand-icon">🌱</div><div><div class="brand-name">Plant Cloud</div><div class="brand-caption">ADMIN BACK OFFICE</div></div></div>
+    <div class="side-label">เมนูหลัก</div>
+    <nav class="nav">
+      <button class="active" data-page="dashboard"><span class="ico">▦</span>Dashboard</button>
+      <button data-page="plants"><span class="ico">🌿</span>จัดการพรรณไม้</button>
+      <button data-page="images"><span class="ico">▧</span>จัดการรูปภาพ</button>
+      <button data-page="admins"><span class="ico">♙</span>ผู้ดูแลระบบ</button>
+      <button data-page="activity"><span class="ico">◷</span>ประวัติการจัดการ</button>
+      <button data-page="settings"><span class="ico">⚙</span>ตั้งค่าระบบ</button>
+    </nav>
+    <div class="side-bottom"><div class="profile"><div class="avatar">A</div><div><strong id="adminEmail">ผู้ดูแลระบบ</strong><div style="color:var(--muted)">Administrator</div></div></div><button class="nav" id="logoutBtn" style="width:100%;border:0;background:#fff;text-align:left;padding:11px 13px;color:#bd5555">↪ ออกจากระบบ</button></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div class="top-right"><button class="mobile-menu" id="menuBtn">☰</button><div class="top-title" id="topTitle">Dashboard</div></div><div class="top-right"><span class="online">● ระบบออนไลน์</span></div></header>
+    <div class="content">
+      <section id="dashboardPage">
+        <div class="welcome"><div><h1>ภาพรวมระบบ 🌱</h1><p>ยินดีต้อนรับสู่ระบบจัดการฐานข้อมูลพรรณไม้ Plant Cloud</p></div><button class="btn secondary" id="reloadBtn">↻ รีเฟรชข้อมูล</button></div>
+        <div class="cards">
+          <div class="stat"><div class="stat-head">พรรณไม้ทั้งหมด <span class="stat-icon">🌿</span></div><strong id="plantTotal">—</strong><small>รายการในฐานข้อมูล</small></div>
+          <div class="stat"><div class="stat-head">รูปภาพทั้งหมด <span class="stat-icon">🖼️</span></div><strong id="imageTotal">—</strong><small id="imageNote">รอตรวจสอบข้อมูลรูปภาพ</small></div>
+          <div class="stat"><div class="stat-head">สถานที่ปลูก <span class="stat-icon">📍</span></div><strong id="locationTotal">—</strong><small>สถานที่ที่มีการบันทึก</small></div>
+          <div class="stat"><div class="stat-head">บัญชีที่เข้าสู่ระบบ <span class="stat-icon">👤</span></div><strong>1</strong><small>บัญชีปัจจุบัน</small></div>
+        </div>
+        <div class="dashboard-grid">
+          <div class="panel"><div class="panel-head"><div><h2>สรุปจำนวนพรรณไม้ตามสถานที่</h2><div class="panel-desc">แสดงสัดส่วนข้อมูลตามสถานที่ปลูก</div></div></div><div class="chart-wrap"><canvas id="locationChart"></canvas></div></div>
+          <div class="panel"><div class="panel-head"><div><h2>ข้อมูลล่าสุด</h2><div class="panel-desc">รายการพรรณไม้ที่เพิ่มไว้ในระบบ</div></div></div><div class="quick-list" id="recentList"><div class="empty">กำลังโหลดข้อมูล...</div></div></div>
+        </div>
+      </section>
+      <section id="plantsPage" class="hidden">
+        <div class="welcome"><div><h1>จัดการข้อมูลพรรณไม้</h1><p>เพิ่ม แก้ไข ลบ และค้นหาข้อมูลพรรณไม้ในฐานข้อมูล</p></div><button class="btn" id="addPlantBtn">＋ เพิ่มพรรณไม้</button></div>
+        <div class="panel"><div class="toolbar"><input class="search" id="plantSearch" placeholder="ค้นหาชื่อ รหัส หรือสถานที่..."><button class="btn secondary" id="plantRefresh">↻ รีเฟรช</button></div><div class="table-wrap"><table><thead><tr><th>รหัสพรรณไม้</th><th>ชื่อพรรณไม้</th><th>ชื่อวิทยาศาสตร์</th><th>สถานที่ปลูก</th><th>จัดการ</th></tr></thead><tbody id="plantRows"><tr><td colspan="5" class="empty">กำลังโหลด...</td></tr></tbody></table></div></div>
+      </section>
+      <section id="imagesPage" class="hidden"><div class="welcome"><div><h1>จัดการรูปภาพ</h1><p>ภาพรวมการจัดเก็บรูปภาพพรรณไม้</p></div></div><div class="panel"><h2>การเชื่อมต่อข้อมูลรูปภาพ</h2><p class="panel-desc" style="line-height:2">ระบบนี้ยังไม่ได้ระบุชื่อตารางรูปภาพหรือ Storage bucket ใน Supabase จึงยังไม่สามารถแสดงรายการ/อัปโหลด/ลบรูปภาพจริงได้ ตัวเลขบน Dashboard จะพยายามอ่านจากตาราง <code>plant_images</code> หากไม่มีตารางจะแสดงว่าไม่ได้ตั้งค่า</p></div></section>
+      <section id="adminsPage" class="hidden"><div class="welcome"><div><h1>ผู้ดูแลระบบ</h1><p>บัญชีที่กำลังเข้าสู่ระบบ</p></div></div><div class="panel"><h2>บัญชีปัจจุบัน</h2><p id="currentAdmin" class="panel-desc"></p><p class="panel-desc">การเพิ่ม/กำหนดสิทธิ์ผู้ดูแลควรจัดการผ่าน Supabase Authentication และนโยบาย RLS</p></div></section>
+      <section id="activityPage" class="hidden"><div class="welcome"><div><h1>ประวัติการจัดการ</h1><p>บันทึกกิจกรรมของผู้ดูแลระบบ</p></div></div><div class="panel"><div class="empty">ยังไม่มีการตั้งค่าตารางบันทึกประวัติ (audit log)</div></div></section>
+      <section id="settingsPage" class="hidden"><div class="welcome"><div><h1>ตั้งค่าระบบ</h1><p>ข้อมูลการเชื่อมต่อและสถานะระบบ</p></div></div><div class="panel"><h2>ฐานข้อมูล</h2><p class="panel-desc">Supabase · ตาราง plants</p><p class="panel-desc">ฟิลด์ที่ใช้งาน: plant_code, thai_name, scientific_name, location</p></div></section>
+    </div>
+  </main>
+</div>
+
+<div class="modal-backdrop hidden" id="plantModal">
+  <div class="modal"><div class="modal-head"><h2 id="modalTitle">เพิ่มพรรณไม้</h2><button class="close" id="closeModal">×</button></div>
+    <form id="plantForm"><div class="modal-grid">
+      <div class="field"><label for="pCode">รหัสพรรณไม้ *</label><input id="pCode" required placeholder="เช่น P006"></div>
+      <div class="field"><label for="pName">ชื่อพรรณไม้ *</label><input id="pName" required placeholder="ชื่อภาษาไทย"></div>
+      <div class="field"><label for="pScientific">ชื่อวิทยาศาสตร์</label><input id="pScientific" placeholder="Scientific name"></div>
+      <div class="field"><label for="pLocation">สถานที่ปลูก</label><input id="pLocation" placeholder="เช่น อาคาร 1"></div>
+    </div><div class="modal-actions"><button type="button" class="btn secondary" id="cancelModal">ยกเลิก</button><button class="btn" id="savePlantBtn">บันทึกข้อมูล</button></div></form>
+  </div>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+const SUPABASE_URL = 'https://mxprkxtrksxwqjctukvh.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_PEHqvw-EM_KC6WbEg5Vvdw_V429l1Zl';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let plants = [], editingCode = null, toastTimer;
+
+const $ = id => document.getElementById(id);
+function notify(message){const t=$('toast');t.textContent=message;t.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hidden'),3200)}
+function showApp(user){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('adminEmail').textContent=user.email||'ผู้ดูแลระบบ';$('currentAdmin').textContent=user.email||'เข้าสู่ระบบแล้ว';loadAll()}
+function showLogin(){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden')}
+async function loadAll(){await loadPlants();await loadImageCount()}
+async function loadPlants(){
+  const {data,error}=await db.from('plants').select('plant_code,thai_name,scientific_name,location').order('plant_code',{ascending:true});
+  if(error){notify('โหลดข้อมูลไม่สำเร็จ: '+error.message);return}
+  plants=data||[];renderPlantTable();renderDashboard();
+}
+async function loadImageCount(){
+  const {count,error}=await db.from('plant_images').select('*',{count:'exact',head:true});
+  if(error){$('imageTotal').textContent='—';$('imageNote').textContent='ยังไม่ได้ตั้งค่าตาราง plant_images';}
+  else{$('imageTotal').textContent=count??0;$('imageNote').textContent='รายการในตาราง plant_images';}
+}
+function renderDashboard(){
+  const locations=[...new Set(plants.map(p=>(p.location||'ไม่ระบุสถานที่').trim()))];
+  $('plantTotal').textContent=plants.length.toLocaleString('th-TH');$('locationTotal').textContent=locations.length.toLocaleString('th-TH');
+  const recent=[...plants].slice(-5).reverse();$('recentList').innerHTML=recent.length?recent.map(p=>`<div class="quick-item"><span>${escapeHtml(p.thai_name||'ไม่ระบุชื่อ')} <small style="color:#9aa79b">(${escapeHtml(p.plant_code||'-')})</small></span><strong>${escapeHtml(p.location||'ไม่ระบุ')}</strong></div>`).join(''):'<div class="empty">ยังไม่มีข้อมูลพรรณไม้</div>';
+  drawChart();
+}
+function drawChart(){
+  const canvas=$('locationChart'),ctx=canvas.getContext('2d'),w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1;
+  canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
+  const counts={};plants.forEach(p=>{const k=(p.location||'ไม่ระบุสถานที่').trim();counts[k]=(counts[k]||0)+1});
+  const entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,7);
+  if(!entries.length){ctx.fillStyle='#8b998d';ctx.font='13px Prompt';ctx.textAlign='center';ctx.fillText('ยังไม่มีข้อมูลสำหรับแสดงกราฟ',w/2,h/2);return}
+  const max=Math.max(...entries.map(x=>x[1]));const left=12,labelW=Math.min(130,w*.35),barX=left+labelW,barMax=w-barX-42,rowH=Math.min(34,(h-15)/entries.length);
+  entries.forEach(([label,value],i)=>{const y=12+i*rowH;ctx.fillStyle='#657568';ctx.font='11px Prompt';ctx.textAlign='left';let short=label.length>16?label.slice(0,15)+'…':label;ctx.fillText(short,left,y+15);ctx.fillStyle='#edf4ed';ctx.fillRect(barX,y,barMax,13);ctx.fillStyle='#39845a';ctx.beginPath();ctx.roundRect(barX,y,Math.max(3,barMax*value/max),13,7);ctx.fill();ctx.fillStyle='#34483a';ctx.fillText(value,barX+barMax+8,y+11)});
+}
+function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderPlantTable(){
+ const q=$('plantSearch').value.trim().toLowerCase();const rows=plants.filter(p=>[p.plant_code,p.thai_name,p.scientific_name,p.location].some(v=>String(v??'').toLowerCase().includes(q)));
+ $('plantRows').innerHTML=rows.length?rows.map(p=>`<tr><td><span class="code">${escapeHtml(p.plant_code)}</span></td><td><strong>${escapeHtml(p.thai_name)}</strong></td><td><i>${escapeHtml(p.scientific_name||'-')}</i></td><td>${escapeHtml(p.location||'-')}</td><td><div class="actions"><button class="btn secondary small" data-edit="${encodeURIComponent(p.plant_code)}">แก้ไข</button><button class="btn danger small" data-delete="${encodeURIComponent(p.plant_code)}">ลบ</button></div></td></tr>`).join(''):'<tr><td colspan="5" class="empty">ไม่พบข้อมูลพรรณไม้</td></tr>';
+}
+function openModal(plant=null){editingCode=plant?.plant_code??null;$('modalTitle').textContent=plant?'แก้ไขข้อมูลพรรณไม้':'เพิ่มพรรณไม้';$('pCode').value=plant?.plant_code||'';$('pCode').disabled=!!plant;$('pName').value=plant?.thai_name||'';$('pScientific').value=plant?.scientific_name||'';$('pLocation').value=plant?.location||'';$('plantModal').classList.remove('hidden')}
+function closeModal(){$('plantModal').classList.add('hidden');$('plantForm').reset();$('pCode').disabled=false;editingCode=null}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;$('loginError').textContent='';const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('loginBtn').disabled=false;if(error){$('loginError').textContent='เข้าสู่ระบบไม่สำเร็จ: '+error.message;return}showApp(data.user)});
+$('logoutBtn').addEventListener('click',async()=>{await db.auth.signOut();showLogin()});
+$('addPlantBtn').addEventListener('click',()=>openModal());$('closeModal').addEventListener('click',closeModal);$('cancelModal').addEventListener('click',closeModal);
+$('plantForm').addEventListener('submit',async e=>{
+ e.preventDefault();const payload={plant_code:$('pCode').value.trim(),thai_name:$('pName').value.trim(),scientific_name:$('pScientific').value.trim()||null,location:$('pLocation').value.trim()||null};
+ $('savePlantBtn').disabled=true;
+ let result=editingCode?await db.from('plants').update(payload).eq('plant_code',editingCode):await db.from('plants').insert(payload);
+ $('savePlantBtn').disabled=false;
+ if(result.error){notify('บันทึกไม่สำเร็จ: '+result.error.message);return}
+ closeModal();notify(editingCode?'แก้ไขข้อมูลเรียบร้อย':'เพิ่มพรรณไม้เรียบร้อย');await loadPlants();
+});
+$('plantRows').addEventListener('click',async e=>{
+ const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');
+ if(edit){const code=decodeURIComponent(edit.dataset.edit);const p=plants.find(x=>x.plant_code===code);if(p)openModal(p)}
+ if(del){const code=decodeURIComponent(del.dataset.delete);if(!confirm('ยืนยันการลบพรรณไม้รหัส '+code+' ?'))return;const {error}=await db.from('plants').delete().eq('plant_code',code);if(error){notify('ลบไม่สำเร็จ: '+error.message);return}notify('ลบข้อมูลเรียบร้อย');await loadPlants()}
+});
+$('plantSearch').addEventListener('input',renderPlantTable);$('plantRefresh').addEventListener('click',loadPlants);$('reloadBtn').addEventListener('click',loadAll);
+document.querySelectorAll('.nav button[data-page]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.content section').forEach(s=>s.classList.add('hidden'));$(btn.dataset.page+'Page').classList.remove('hidden');$('topTitle').textContent=btn.textContent.trim();$('sidebar').classList.remove('open')}));
+$('menuBtn').addEventListener('click',()=>$('sidebar').classList.toggle('open'));
+window.addEventListener('resize',()=>{if(!$('dashboardPage').classList.contains('hidden'))drawChart()});
+(async()=>{const {data:{session}}=await db.auth.getSession();if(session?.user)showApp(session.user);else showLogin();db.auth.onAuthStateChange((_event,session)=>{if(session?.user)showApp(session.user);else showLogin()})})();
+</script>
+</body>
+</html>
