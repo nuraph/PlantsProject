@@ -26,6 +26,13 @@
 .modal-backdrop{position:fixed;inset:0;background:#10251a70;display:grid;place-items:center;padding:18px;z-index:50}.modal{width:min(560px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;padding:24px;box-shadow:0 20px 70px #0002}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.modal-head h2{font-size:18px;margin:0}.close{border:0;background:#f2f5f1;border-radius:8px;width:34px;height:34px;font-size:18px}.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.modal-grid .field{margin:0}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
 .toast{position:fixed;right:22px;bottom:22px;background:#173f2d;color:white;padding:12px 17px;border-radius:11px;font-size:12px;box-shadow:var(--shadow);z-index:100;max-width:min(420px,calc(100vw - 44px))}
 .mobile-menu{display:none;border:0;background:#edf5ee;color:var(--green);border-radius:9px;padding:8px 11px}
+#pImagePreview img {
+  width: 85px;
+  height: 85px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
 @media(max-width:1050px){.cards{grid-template-columns:repeat(2,1fr)}.dashboard-grid{grid-template-columns:1fr}}
 @media(max-width:720px){.sidebar{transform:translateX(-100%);transition:.25s}.sidebar.open{transform:translateX(0);box-shadow:10px 0 40px #0002}.main{margin-left:0}.mobile-menu{display:block}.topbar{padding:0 16px}.content{padding:22px 16px}.top-title{font-size:14px}.welcome{align-items:flex-start;flex-direction:column}.cards{gap:10px}.stat{padding:15px}.stat strong{font-size:24px}.modal-grid{grid-template-columns:1fr}.login-card{padding:25px}}
 </style>
@@ -92,6 +99,30 @@
       <div class="field"><label for="pName">ชื่อพรรณไม้ *</label><input id="pName" required placeholder="ชื่อภาษาไทย"></div>
       <div class="field"><label for="pScientific">ชื่อวิทยาศาสตร์</label><input id="pScientific" placeholder="Scientific name"></div>
       <div class="field"><label for="pLocation">สถานที่ปลูก</label><input id="pLocation" placeholder="เช่น อาคาร 1"></div>
+      <div class="field" style="margin-top:16px">
+  <label for="pImages">
+    รูปภาพพรรณไม้ (สูงสุด 5 รูป)
+  </label>
+
+  <input
+    type="file"
+    id="pImages"
+    accept="image/*"
+    multiple
+    style="width:100%;padding:12px;
+    border:1px solid var(--line);
+    border-radius:10px"
+  >
+
+  <small style="color:var(--muted)">
+    เลือกรูปภาพได้หลายรูปในครั้งเดียว
+  </small>
+
+  <div id="pImagePreview"
+       style="display:flex;gap:10px;
+       flex-wrap:wrap;margin-top:12px">
+  </div>
+</div>
     </div><div class="modal-actions"><button type="button" class="btn secondary" id="cancelModal">ยกเลิก</button><button class="btn" id="savePlantBtn">บันทึกข้อมูล</button></div></form>
   </div>
 </div>
@@ -102,8 +133,92 @@ const SUPABASE_URL = 'https://mxprkxtrksxwqjctukvh.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_PEHqvw-EM_KC6WbEg5Vvdw_V429l1Zl';
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let plants = [], editingCode = null, toastTimer;
-
 const $ = id => document.getElementById(id);
+// แสดงตัวอย่างรูปภาพก่อนอัปโหลด
+$('pImages').addEventListener('change', function() {
+  const preview = $('pImagePreview');
+  const files = Array.from(this.files);
+
+  preview.innerHTML = '';
+
+  if (files.length > 5) {
+    notify('เลือกรูปภาพได้ไม่เกิน 5 รูป');
+    this.value = '';
+    return;
+  }
+
+  files.forEach(file => {
+    if (!file.type.startsWith('image/')) return;
+
+    const img = document.createElement('img');
+    img.src = URL.createObjectURL(file);
+    img.alt = 'ตัวอย่างรูปภาพ';
+
+    preview.appendChild(img);
+  });
+});
+
+async function uploadPlantImages(plantCode, files) {
+
+  if (!files.length) return;
+
+  const { count, error: countError } = await db
+    .from('plant_images')
+    .select('*', { count: 'exact', head: true })
+    .eq('plant_code', plantCode);
+
+  if (countError) throw countError;
+
+  if ((count || 0) + files.length > 5) {
+    throw new Error(
+      'พรรณไม้นี้มีรูปภาพครบ 5 รูปแล้ว'
+    );
+  }
+
+  for (const file of files) {
+
+    if (!file.type.startsWith('image/')) {
+      throw new Error('กรุณาเลือกไฟล์รูปภาพเท่านั้น');
+    }
+
+    const safeName = file.name.replace(
+      /[^a-zA-Z0-9._-]/g, '_'
+    );
+
+    const path =
+      `${plantCode}/${Date.now()}-${safeName}`;
+
+    // อัปโหลดเข้า Supabase Storage
+    const { error: uploadError } = await db.storage
+      .from('plant-images')
+      .upload(path, file);
+
+    if (uploadError) throw uploadError;
+
+    // สร้าง URL สำหรับแสดงรูป
+    const { data } = db.storage
+      .from('plant-images')
+      .getPublicUrl(path);
+
+    // บันทึก URL ลงตาราง plant_images
+    const { error: insertError } = await db
+      .from('plant_images')
+      .insert({
+        plant_code: plantCode,
+        image_url: data.publicUrl,
+        storage_path: path
+      });
+
+    if (insertError) {
+      await db.storage
+        .from('plant-images')
+        .remove([path]);
+
+      throw insertError;
+    }
+  }
+}
+
 function notify(message){const t=$('toast');t.textContent=message;t.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hidden'),3200)}
 function showApp(user){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('adminEmail').textContent=user.email||'ผู้ดูแลระบบ';$('currentAdmin').textContent=user.email||'เข้าสู่ระบบแล้ว';loadAll()}
 function showLogin(){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden')}
@@ -139,18 +254,85 @@ function renderPlantTable(){
  $('plantRows').innerHTML=rows.length?rows.map(p=>`<tr><td><span class="code">${escapeHtml(p.plant_code)}</span></td><td><strong>${escapeHtml(p.thai_name)}</strong></td><td><i>${escapeHtml(p.scientific_name||'-')}</i></td><td>${escapeHtml(p.location||'-')}</td><td><div class="actions"><button class="btn secondary small" data-edit="${encodeURIComponent(p.plant_code)}">แก้ไข</button><button class="btn danger small" data-delete="${encodeURIComponent(p.plant_code)}">ลบ</button></div></td></tr>`).join(''):'<tr><td colspan="5" class="empty">ไม่พบข้อมูลพรรณไม้</td></tr>';
 }
 function openModal(plant=null){editingCode=plant?.plant_code??null;$('modalTitle').textContent=plant?'แก้ไขข้อมูลพรรณไม้':'เพิ่มพรรณไม้';$('pCode').value=plant?.plant_code||'';$('pCode').disabled=!!plant;$('pName').value=plant?.thai_name||'';$('pScientific').value=plant?.scientific_name||'';$('pLocation').value=plant?.location||'';$('plantModal').classList.remove('hidden')}
-function closeModal(){$('plantModal').classList.add('hidden');$('plantForm').reset();$('pCode').disabled=false;editingCode=null}
-$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;$('loginError').textContent='';const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});$('loginBtn').disabled=false;if(error){$('loginError').textContent='เข้าสู่ระบบไม่สำเร็จ: '+error.message;return}showApp(data.user)});
+function closeModal(){
+  $('plantModal').classList.add('hidden');
+  $('plantForm').reset();
+  $('pCode').disabled = false;
+  $('pImagePreview').innerHTML = '';
+  editingCode = null;
+}
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const loginBtn = $('loginBtn');
+  const loginError = $('loginError');
+  loginBtn.disabled = true;
+  loginError.textContent = '';
+
+  try {
+    const { data, error } = await db.auth.signInWithPassword({
+      email: $('email').value.trim(),
+      password: $('password').value
+    });
+
+    if (error) throw error;
+    if (!data.user) throw new Error('ไม่พบข้อมูลผู้ใช้หลังเข้าสู่ระบบ');
+
+    showApp(data.user);
+  } catch (error) {
+    loginError.textContent = 'เข้าสู่ระบบไม่สำเร็จ: ' + (error.message || 'เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ');
+  } finally {
+    loginBtn.disabled = false;
+  }
+});
 $('logoutBtn').addEventListener('click',async()=>{await db.auth.signOut();showLogin()});
 $('addPlantBtn').addEventListener('click',()=>openModal());$('closeModal').addEventListener('click',closeModal);$('cancelModal').addEventListener('click',closeModal);
-$('plantForm').addEventListener('submit',async e=>{
- e.preventDefault();const payload={plant_code:$('pCode').value.trim(),thai_name:$('pName').value.trim(),scientific_name:$('pScientific').value.trim()||null,location:$('pLocation').value.trim()||null};
- $('savePlantBtn').disabled=true;
- let result=editingCode?await db.from('plants').update(payload).eq('plant_code',editingCode):await db.from('plants').insert(payload);
- $('savePlantBtn').disabled=false;
- if(result.error){notify('บันทึกไม่สำเร็จ: '+result.error.message);return}
- closeModal();notify(editingCode?'แก้ไขข้อมูลเรียบร้อย':'เพิ่มพรรณไม้เรียบร้อย');await loadPlants();
+$('plantForm').addEventListener('submit', async e => {
+  e.preventDefault();
+
+  const isEditing = !!editingCode;
+
+  const payload = {
+    plant_code: $('pCode').value.trim(),
+    thai_name: $('pName').value.trim(),
+    scientific_name: $('pScientific').value.trim() || null,
+    location: $('pLocation').value.trim() || null
+  };
+
+  const files = Array.from($('pImages').files);
+
+  $('savePlantBtn').disabled = true;
+
+  try {
+
+    const result = isEditing
+      ? await db.from('plants')
+          .update(payload)
+          .eq('plant_code', editingCode)
+      : await db.from('plants')
+          .insert(payload);
+
+    if (result.error) throw result.error;
+
+    // อัปโหลดรูปภาพของพรรณไม้
+    await uploadPlantImages(payload.plant_code, files);
+
+    closeModal();
+
+    notify('บันทึกข้อมูลและรูปภาพเรียบร้อยแล้ว');
+
+    await loadAll();
+
+  } catch (error) {
+
+    notify('เกิดข้อผิดพลาด: ' + error.message);
+
+  } finally {
+
+    $('savePlantBtn').disabled = false;
+
+  }
 });
+
 $('plantRows').addEventListener('click',async e=>{
  const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');
  if(edit){const code=decodeURIComponent(edit.dataset.edit);const p=plants.find(x=>x.plant_code===code);if(p)openModal(p)}
